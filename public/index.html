@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Geo Data Access</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    input, select, button { margin: 5px 0; padding: 8px; width: 300px; }
+    button { width: 150px; }
+    pre { background: #f4f4f4; padding: 10px; border: 1px solid #ccc; }
+  </style>
+</head>
+<body>
+  <h1>Geo Data Access Panel</h1>
+
+  <label>JWT Token:</label><br>
+  <input type="text" id="token" placeholder="Paste your token here"><br><br>
+
+  <h2>1. Region Data</h2>
+  <input id="lat" placeholder="Latitude">
+  <input id="lon" placeholder="Longitude">
+  <input id="radius" type="number" placeholder="Radius (km)">
+  <select id="regionType">
+    <option value="potholes">Potholes</option>
+    <option value="uhi">UHI</option>
+  </select><br>
+  <button onclick="getRegionData()">Submit Region</button>
+
+  <h2>2. Path Data</h2>
+  <input id="startLat" placeholder="Start Latitude">
+  <input id="startLon" placeholder="Start Longitude">
+  <input id="endLat" placeholder="End Latitude">
+  <input id="endLon" placeholder="End Longitude">
+  <input id="buffer" type="number" placeholder="Buffer (m)">
+  <select id="pathType">
+    <option value="potholes">Potholes</option>
+    <option value="uhi">UHI</option>
+  </select><br>
+  <button onclick="getPathData()">Submit Path</button>
+
+  <h2>3. History</h2>
+  <button onclick="getHistory()">Get My Request History</button>
+
+  <h2>4. Get Result by Request ID</h2>
+  <input id="reqId" placeholder="Request ID">
+  <button onclick="getRequestById()">Get Download URL</button>
+
+  <h2>Response:</h2>
+  <pre id="output">Output will appear here...</pre>
+
+  <script>
+    const BASE_URL = window.location.origin;
+    function show(data) {
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+    }
+    function token() {
+      return document.getElementById('token').value.trim();
+    }
+
+    async function getRegionData() {
+      const res = await fetch(`${BASE_URL}/api/data/region`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          center: { lat: parseFloat(document.getElementById('lat').value), lon: parseFloat(document.getElementById('lon').value) },
+          radius_km: parseFloat(document.getElementById('radius').value),
+          dataType: document.getElementById('regionType').value
+        })
+      });
+      show(await res.json());
+    }
+
+    async function getPathData() {
+      const res = await fetch(`${BASE_URL}/api/data/path`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          start_coords: {
+            lat: parseFloat(document.getElementById('startLat').value),
+            lon: parseFloat(document.getElementById('startLon').value)
+          },
+          end_coords: {
+            lat: parseFloat(document.getElementById('endLat').value),
+            lon: parseFloat(document.getElementById('endLon').value)
+          },
+          buffer_meters: parseInt(document.getElementById('buffer').value),
+          dataType: document.getElementById('pathType').value
+        })
+      });
+      show(await res.json());
+    }
+
+    async function getHistory() {
+      const res = await fetch(`${BASE_URL}/api/user/history`, {
+        headers: { 'Authorization': 'Bearer ' + token() }
+      });
+      show(await res.json());
+    }
+
+    async function getRequestById() {
+      const id = document.getElementById('reqId').value;
+      const res = await fetch(`${BASE_URL}/api/user/history/${id}`, {
+        headers: { 'Authorization': 'Bearer ' + token() }
+      });
+      show(await res.json());
+    }
+  </script>
+</body>
+</html>
